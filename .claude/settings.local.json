@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e ' *)",
+      "Bash(node -e \"require\\('./src/utils/sendReply'\\); require\\('./src/handlers/messageHandler'\\); require\\('./src/handlers/eventParser'\\); require\\('./src/routes/webhook'\\); console.log\\('All modules load OK'\\);\")"
+    ]
+  }
+}

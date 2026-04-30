@@ -1,12 +1,13 @@
 const axios = require('axios');
 const logger = require('./logger');
 
-const { PAGE_ACCESS_TOKEN, IG_USER_ID } = process.env;
+const GRAPH_API_VERSION = 'v21.0';
+const BASE_URL = `https://graph.instagram.com/${GRAPH_API_VERSION}`;
 
-// Sends a text reply to an Instagram user via the Messenger Platform endpoint.
-// recipientId — the sender's Instagram-Scoped ID (IGSID) from the webhook event.
+// Sends a text DM to an Instagram user (for DMs and story-reply responses).
+// recipientId — the sender's Instagram-Scoped User ID (IGSID) from the webhook event.
 async function sendReply(recipientId, text) {
-  const url = `https://graph.facebook.com/v19.0/${IG_USER_ID}/messages`;
+  const url = `${BASE_URL}/${process.env.IG_USER_ID}/messages`;
 
   const payload = {
     recipient: { id: recipientId },
@@ -15,18 +16,41 @@ async function sendReply(recipientId, text) {
 
   try {
     const response = await axios.post(url, payload, {
-      params: { access_token: PAGE_ACCESS_TOKEN },
+      params: { access_token: process.env.PAGE_ACCESS_TOKEN },
       headers: { 'Content-Type': 'application/json' },
     });
 
-    logger.info(`Reply sent to ${recipientId} → "${text}"`);
+    logger.info(`DM reply sent to ${recipientId}: "${text}"`);
     logger.debug('Graph API response:', response.data);
     return response.data;
   } catch (err) {
     const apiError = err.response?.data?.error || err.message;
-    logger.error(`Failed to send reply to ${recipientId}:`, apiError);
+    logger.error(`Failed to send DM to ${recipientId}:`, apiError);
     throw err;
   }
 }
 
-module.exports = { sendReply };
+// Posts a public reply to an Instagram comment.
+// commentId — the comment ID from change.value.id in the webhook payload.
+async function sendCommentReply(commentId, text) {
+  const url = `${BASE_URL}/${commentId}/replies`;
+
+  try {
+    const response = await axios.post(url, null, {
+      params: {
+        message: text,
+        access_token: process.env.PAGE_ACCESS_TOKEN,
+      },
+    });
+
+    logger.info(`Comment reply sent to comment ${commentId}: "${text}"`);
+    logger.debug('Graph API response:', response.data);
+    return response.data;
+  } catch (err) {
+    const apiError = err.response?.data?.error || err.message;
+    logger.error(`Failed to reply to comment ${commentId}:`, apiError);
+    throw err;
+  }
+}
+
+module.exports = { sendReply, sendCommentReply };
